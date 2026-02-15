@@ -1,6 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { CreateProfileDto, updateProfileDto } from './dto/create-profile.dto';
+
+// install nest via the docx or npx @nestjs/cli new devmatch then npm install
+// npx @nestjs/cli generate resource profiles
+// npx @nestjs/cli generate module profiles
+// npx @nestjs/cli generate services profiles
+// npx @nestjs/cli generate controller profiles
 
 // here at our services is where all our logic for our controller endpoint will be made... the functions or logic that our controller will run will be here
 
@@ -69,6 +75,9 @@ export class ProfilesService {
   // function to get one profile
   findOne(id: string) {
     const matchingProfile = this.profiles.find((profile) => profile.id === id);
+    if (!matchingProfile) {
+      throw new Error(`Profile with ID ${id} not found.`);
+    }
     return matchingProfile;
   }
 
@@ -88,11 +97,12 @@ export class ProfilesService {
     const existingProfile = this.profiles.find((p) => p.id === id);
 
     if (!existingProfile) {
-      return {};
+      throw new NotFoundException(`Profile with id ${id} not found.`);
     }
 
-    existingProfile.name = updateProfile?.name;
-    existingProfile.description = updateProfile?.description;
+    if (updateProfile.name) existingProfile.name = updateProfile.name;
+    if (updateProfile.description)
+      existingProfile.description = updateProfile.description;
 
     return existingProfile;
   }
@@ -102,11 +112,16 @@ export class ProfilesService {
     // find index of the matching profiles
     const matchingProfileIndex = this.profiles.findIndex((p) => p.id === id);
 
-    if (matchingProfileIndex > -1) {
-      this.profiles.splice(matchingProfileIndex, 1);
+    if (matchingProfileIndex === -1) {
+      throw new NotFoundException(`Profile with id ${id} not found.`);
     }
-    return {
-      message: 'deleted successfully',
-    };
+
+    return this.profiles.splice(matchingProfileIndex, 1);
+
+    // return {
+    //   message: 'deleted successfully',
+    // };
   }
 }
+
+// it is right to throw an HTTP exception error in the service but mostly and as the app grows it is recommended to throw it in  the controller...
